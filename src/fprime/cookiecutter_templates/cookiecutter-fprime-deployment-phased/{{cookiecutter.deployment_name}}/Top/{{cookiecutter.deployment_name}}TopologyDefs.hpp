@@ -71,6 +71,13 @@ struct TopologyState {
 };
 
 namespace PingEntries = ::PingEntries;
+
+// Base clock interval defined in the rateGroupDriver configObjects phase (instances.fpp); declared here for Main.cpp
+namespace ConfigObjects {
+namespace {{cookiecutter.deployment_namespace}}_rateGroupDriver {
+extern Fw::TimeInterval rateGroupInterval;
+}  // namespace {{cookiecutter.deployment_namespace}}_rateGroupDriver
+}  // namespace ConfigObjects
 }  // namespace {{cookiecutter.deployment_namespace}}
 
 #endif

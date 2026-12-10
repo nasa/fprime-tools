@@ -6,67 +6,73 @@ telemetry packets {{cookiecutter.deployment_name}}Packets {
     #CdhCore.tlmSend.SendLevel # uncomment when using TlmPacketizer
 
     FileHandling.fileUplink.FilesReceived
+    FileHandling.fileUplink.FilesReceivedFailed
     FileHandling.fileUplink.PacketsReceived
     FileHandling.fileDownlink.FilesSent
     FileHandling.fileDownlink.PacketsSent
     FileHandling.fileManager.CommandsExecuted
 
-    {{cookiecutter.deployment_namespace}}.cmdSeq.CS_LoadCommands
-    {{cookiecutter.deployment_namespace}}.cmdSeq.CS_CancelCommands
-    {{cookiecutter.deployment_namespace}}.cmdSeq.CS_CommandsExecuted
-    {{cookiecutter.deployment_namespace}}.cmdSeq.CS_SequencesCompleted
+    cmdSeq.CS_LoadCommands
+    cmdSeq.CS_CancelCommands
+    cmdSeq.CS_CommandsExecuted
+    cmdSeq.CS_SequencesCompleted
     ComCcsds.comQueue.comQueueDepth
     ComCcsds.comQueue.buffQueueDepth
     ComCcsds.commsBufferManager.TotalBuffs
     ComCcsds.commsBufferManager.CurrBuffs
     ComCcsds.commsBufferManager.HiBuffs
 
-    {{cookiecutter.deployment_namespace}}.rateGroup_1Hz.RgMaxTime
-    {{cookiecutter.deployment_namespace}}.rateGroup_0_5Hz.RgMaxTime
-    {{cookiecutter.deployment_namespace}}.rateGroup_0_25Hz.RgMaxTime
+    rateGroup_1Hz.RgMaxTime
+    rateGroup_0_5Hz.RgMaxTime
+    rateGroup_0_25Hz.RgMaxTime
   }
 
   packet CDHErrors id 2 group 1 {
     CdhCore.$health.PingLateWarnings
+    CdhCore.events.EventsDropped
 
     FileHandling.fileUplink.Warnings
     FileHandling.fileDownlink.Warnings
     FileHandling.fileManager.Errors
 
-    {{cookiecutter.deployment_namespace}}.cmdSeq.CS_Errors
+    cmdSeq.CS_Errors
     ComCcsds.commsBufferManager.NoBuffs
     ComCcsds.commsBufferManager.EmptyBuffs
+    ComCcsds.comQueue.comIngressDropped
+    ComCcsds.comQueue.buffIngressDropped
+    ComCcsds.comQueue.comManagedDropped
+    ComCcsds.comQueue.buffManagedDropped
 
-    {{cookiecutter.deployment_namespace}}.rateGroup_1Hz.RgCycleSlips
-    {{cookiecutter.deployment_namespace}}.rateGroup_0_5Hz.RgCycleSlips
-    {{cookiecutter.deployment_namespace}}.rateGroup_0_25Hz.RgCycleSlips
+    rateGroup_1Hz.RgCycleSlips
+    rateGroup_0_5Hz.RgCycleSlips
+    rateGroup_0_25Hz.RgCycleSlips
   }
 
   packet SystemRes1 id 5 group 2 {
-    {{cookiecutter.deployment_namespace}}.systemResources.MEMORY_TOTAL
-    {{cookiecutter.deployment_namespace}}.systemResources.MEMORY_USED
-    {{cookiecutter.deployment_namespace}}.systemResources.NON_VOLATILE_TOTAL
-    {{cookiecutter.deployment_namespace}}.systemResources.NON_VOLATILE_FREE
+    systemResources.MEMORY_TOTAL
+    systemResources.MEMORY_USED
+    systemResources.NON_VOLATILE_TOTAL
+    systemResources.NON_VOLATILE_FREE
   }
 
   packet SystemRes3 id 6 group 2 {
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_00
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_01
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_02
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_03
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_04
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_05
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_06
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_07
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_08
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_09
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_10
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_11
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_12
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_13
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_14
-    {{cookiecutter.deployment_namespace}}.systemResources.CPU_15
+    systemResources.CPU
+    systemResources.CPU_00
+    systemResources.CPU_01
+    systemResources.CPU_02
+    systemResources.CPU_03
+    systemResources.CPU_04
+    systemResources.CPU_05
+    systemResources.CPU_06
+    systemResources.CPU_07
+    systemResources.CPU_08
+    systemResources.CPU_09
+    systemResources.CPU_10
+    systemResources.CPU_11
+    systemResources.CPU_12
+    systemResources.CPU_13
+    systemResources.CPU_14
+    systemResources.CPU_15
   }
 
   packet DataProducts id 21 group 3 {
@@ -83,6 +89,8 @@ telemetry packets {{cookiecutter.deployment_name}}Packets {
     DataProducts.dpWriter.NumSuccessfulWrites
     DataProducts.dpWriter.NumFailedWrites
     DataProducts.dpWriter.NumErrors
+
+    DataProducts.dpBufferAccumulator.BA_NumQueuedBuffers
 
     DataProducts.dpBufferManager.TotalBuffs
     DataProducts.dpBufferManager.CurrBuffs
@@ -165,4 +173,27 @@ telemetry packets {{cookiecutter.deployment_name}}Packets {
   FileHandling.prmDb.PrmFileLoadStatus
   FileHandling.prmDb.PrmFileLoadRecords
   CdhCore.cmdDisp.CommandErrors
+  CdhCore.version.CustomVersion11
+  CdhCore.version.CustomVersion12
+  CdhCore.version.CustomVersion13
+  CdhCore.version.CustomVersion14
+  CdhCore.version.CustomVersion15
+  CdhCore.version.CustomVersion16
+  CdhCore.version.CustomVersion17
+  CdhCore.version.CustomVersion18
+  CdhCore.version.CustomVersion19
+  CdhCore.version.CustomVersion20
+  CdhCore.version.CustomVersion21
+  CdhCore.version.CustomVersion22
+  CdhCore.version.CustomVersion23
+  CdhCore.version.CustomVersion24
+  CdhCore.version.CustomVersion25
+  CdhCore.version.CustomVersion26
+  CdhCore.version.CustomVersion27
+  CdhCore.version.CustomVersion28
+  CdhCore.version.CustomVersion29
+  CdhCore.version.CustomVersion30
+  CdhCore.version.CustomVersion31
+  CdhCore.version.CustomVersion32
+  cmdSeq.CS_CurrentSequence
 }
