@@ -70,6 +70,6 @@ module {{cookiecutter.deployment_namespace}} {
 {% elif cookiecutter.com_driver_type == "TcpServer" %}
   instance comDriver: Drv.TcpServer base id 0x10014000
 {% elif cookiecutter.com_driver_type == "UART" %}
-  instance comDriver: Drv.LinuxUartDriver base id 0x10014000
+  instance comDriver: Drv.PosixUartDriver base id 0x10014000
 {% endif %}
 }

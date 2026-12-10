@@ -90,7 +90,7 @@ int main(int argc, char* argv[]) {
     // Setup, cycle, and teardown topology
     {{cookiecutter.deployment_namespace}}::setup(inputs);
     {{cookiecutter.deployment_namespace}}::timer.startTimer(
-        ConfigObjects::{{cookiecutter.deployment_namespace}}_rateGroupDriver::rateGroupInterval);
+        {{cookiecutter.deployment_namespace}}::ConfigObjects::{{cookiecutter.deployment_namespace}}_rateGroupDriver::rateGroupInterval);
     {{cookiecutter.deployment_namespace}}::teardown(inputs);
     Fw::Logger::log("Exiting...\n");
     return 0;
