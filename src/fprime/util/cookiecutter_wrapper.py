@@ -2,6 +2,7 @@
 
 import glob
 import os
+import re
 import sys
 
 from typing import TYPE_CHECKING
@@ -159,6 +160,18 @@ def new_component(build: Build, parsed_args: "argparse.Namespace"):
     return 1
 
 
+def find_deployments_in_namespace(directory: Path, namespace: str) -> list:
+    """Find the deployments directly below directory whose topology FPP files use the given namespace"""
+    module = re.compile(rf"^\s*module\s+{re.escape(namespace)}\s*\{{", re.MULTILINE)
+    return sorted(
+        {
+            fpp_file.parent.parent.name
+            for fpp_file in directory.glob("*/Top/*.fpp")
+            if module.search(fpp_file.read_text(errors="ignore"))
+        }
+    )
+
+
 def new_deployment(build: Build, parsed_args: "argparse.Namespace"):
     """Creates a new deployment using cookiecutter"""
 
@@ -196,7 +209,20 @@ def new_deployment(build: Build, parsed_args: "argparse.Namespace"):
     # Use current working directory name as default namespace, unless at project root
     project_root: Path = build.get_settings("project_root", None) or build.cmake_root
     if not project_root.samefile(Path.cwd()):
-        extra_context["deployment_namespace"] = Path.cwd().name
+        namespace = Path.cwd().name
+        extra_context["deployment_namespace"] = namespace
+        # Deployments sharing a namespace redefine each other's symbols, so any further deployment defaults to its own
+        # name. Cookiecutter renders this default once the name is known: --overwrite keeps an existing user's namespace.
+        users = find_deployments_in_namespace(Path.cwd(), namespace)
+        if users:
+            print(
+                f"[INFO] Namespace '{namespace}' is already used by: {', '.join(users)}."
+                " Other deployments default to their own name."
+            )
+            extra_context["deployment_namespace"] = (
+                f"{{% set name = cookiecutter.deployment_name | default({users[0]!r}) %}}"
+                f"{{{{ {namespace!r} if name in {users!r} else name }}}}"
+            )
 
     try:
         gen_path = Path(
