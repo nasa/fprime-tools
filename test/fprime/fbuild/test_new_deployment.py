@@ -7,6 +7,7 @@ specifically testing the automatic detection and adjustment of include paths.
 """
 
 import os
+import re
 import shutil
 import tempfile
 import unittest
@@ -118,6 +119,64 @@ class TestNewDeployment(unittest.TestCase):
         self.assertEqual(
             kwargs["extra_context"]["__include_path_prefix"], "Deployments/"
         )
+        self.assertEqual(kwargs["extra_context"]["deployment_namespace"], "Deployments")
+
+    def create_deployment(self, name, phased=False, overwrite=False):
+        """Create a deployment from the builtin template, accepting defaults, and return its instances.fpp module"""
+        os.chdir(self.deployments_dir)
+        mock_build = MagicMock(spec=Build)
+        mock_build.get_settings.side_effect = lambda key, default: (
+            self.project_root if key == "project_root" else default
+        )
+        mock_build.cmake_root = self.project_root
+        mock_args = MagicMock(force=False, overwrite=overwrite, phased=phased)
+
+        def answer(var_name, default, *_):
+            return name if var_name == "deployment_name" else default
+
+        with (
+            patch("cookiecutter.prompt.read_user_variable", side_effect=answer),
+            patch(
+                "cookiecutter.prompt.read_user_choice",
+                side_effect=lambda _, options, *__: options[0],
+            ),
+            patch("fprime.util.cookiecutter_wrapper.register_with_cmake"),
+        ):
+            self.assertEqual(new_deployment(mock_build, mock_args), 0)
+        text = (self.deployments_dir / name / "Top" / "instances.fpp").read_text()
+        return re.search(r"^module (\S+) \{", text, re.MULTILINE).group(1)
+
+    def test_deployments_in_one_directory_get_distinct_namespaces(self):
+        """Test only the first deployment in a directory defaults to the directory's namespace"""
+        for phased in (False, True):
+            with self.subTest(phased=phased):
+                prefix = "Phased" if phased else "Plain"
+                self.deployments_dir = self.project_root / f"{prefix}Deployments"
+                self.deployments_dir.mkdir()
+                namespaces = [
+                    self.create_deployment(name, phased=phased)
+                    for name in ("First", "Second", "Third")
+                ]
+                self.assertEqual(
+                    namespaces, [f"{prefix}Deployments", "Second", "Third"]
+                )
+
+    def test_overwrite_keeps_default_namespaces(self):
+        """Test regenerating deployments with --overwrite keeps the namespace each was created with"""
+        for overwrite in (False, True):
+            self.assertEqual(
+                self.create_deployment("First", overwrite=overwrite), "Deployments"
+            )
+            self.assertEqual(
+                self.create_deployment("Second", overwrite=overwrite), "Second"
+            )
+
+    def test_similar_namespace_is_not_in_use(self):
+        """Test a sibling whose namespace only starts with the directory name does not change the default"""
+        top_dir = self.deployments_dir / "Existing" / "Top"
+        top_dir.mkdir(parents=True)
+        (top_dir / "instances.fpp").write_text("module DeploymentsOther {\n}\n")
+        self.assertEqual(self.create_deployment("First"), "Deployments")
 
 
 if __name__ == "__main__":
