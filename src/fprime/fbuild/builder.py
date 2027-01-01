@@ -124,7 +124,13 @@ class Build:
         ("PROJECT_SOURCE_DIR", "project_source_dir"),
     ]
 
-    def load(self, platform: str = None, build_dir: Path = None, skip_validation=False):
+    def load(
+        self,
+        platform: str = None,
+        build_dir: Path = None,
+        skip_validation=False,
+        preset: str = None,
+    ):
         """Load an existing build cache
 
         Sets this build up from an existing build cache. This can be used after a previous run that has generated a
@@ -136,11 +142,12 @@ class Build:
                         setting, "native". Defaults to None.
             build_dir:  explicitly sets the build path to allow for user override of default
             skip_validation: (optional) skip cache validation. Default: False, validate away!
+            preset:     CMake preset name from CLI. Overrides settings.ini preset when provided.
 
         Raises:
             InvalidBuildCacheException: the build cache does not exist as it must
         """
-        self.__setup_default(platform, build_dir)
+        self.__setup_default(platform, build_dir, preset=preset)
         self._build_cache_locations = self._load_build_cache_locations()
 
         if skip_validation:
@@ -804,7 +811,7 @@ class Build:
         return Build.find_nearest_parent_project(full_path.parent)
 
     @staticmethod
-    def get_build_list(base, build_cache=None, ignore_invalid=False):
+    def get_build_list(base, build_cache=None, ignore_invalid=False, preset=None):
         """Returns a list of builds that the tool will process
 
         Will return a list of builds the tool will process. This will be a build for each public build type unless the
@@ -814,6 +821,7 @@ class Build:
             base: base build identified from command line. Used to get: deployment, platform,
             build_cache: (optional) path to specified build cache.
             ignore_invalid: (optional) ignore invalid build caches and add as long as they exist
+            preset: (optional) CMake preset name from CLI. Overrides settings.ini preset when provided.
 
         Returns:
             List of builds for public build types, or list of one for a custom build at build cache
@@ -828,7 +836,10 @@ class Build:
             build = Build(build_type, base.cmake_root, verbose=base.cmake.verbose)
             try:
                 build.load(
-                    base.platform, build_dir=build_cache, skip_validation=ignore_invalid
+                    base.platform,
+                    build_dir=build_cache,
+                    skip_validation=ignore_invalid,
+                    preset=preset,
                 )
                 builds.append(build)
             except InvalidBuildCacheException as error:
