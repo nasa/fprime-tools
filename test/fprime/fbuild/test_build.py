@@ -555,3 +555,107 @@ def test_no_preset_omits_suffix(tmp_path):
 
     assert build.settings["preset"] == ""
     assert str(build.build_dir).endswith("build-fprime-automatic-native")
+
+
+def _make_cache(project: pathlib.Path, name: str) -> pathlib.Path:
+    """Helper creating a minimal valid build cache directory within a project"""
+    cache = project / name
+    cache.mkdir()
+    (cache / ".fprime-build-dir").touch()
+    return cache
+
+
+def test_cli_preset_used_when_loading(tmp_path):
+    """CLI --preset must select the preset build cache on load, as it does on invent."""
+    _setup_fprime_project(tmp_path)
+    cache = _make_cache(tmp_path, "build-fprime-automatic-native-sim")
+
+    build = fprime.fbuild.builder.Build(
+        fprime.fbuild.builder.BuildType.BUILD_NORMAL, tmp_path
+    )
+    build.load(preset="sim")
+
+    assert build.settings["preset"] == "sim"
+    assert build.build_dir == cache
+
+
+def test_cli_preset_overrides_settings_ini_when_loading(tmp_path):
+    """CLI --preset overrides the settings.ini preset on load."""
+    fw_path = _setup_fprime_project(tmp_path)
+    (tmp_path / "settings.ini").write_text(
+        f"[fprime]\nframework_path = {fw_path}\npreset: ini-preset\n"
+    )
+    _make_cache(tmp_path, "build-fprime-automatic-native-ini-preset")
+    cache = _make_cache(tmp_path, "build-fprime-automatic-native-sim")
+
+    build = fprime.fbuild.builder.Build(
+        fprime.fbuild.builder.BuildType.BUILD_NORMAL, tmp_path
+    )
+    build.load(preset="sim")
+
+    assert build.build_dir == cache
+
+
+def test_settings_ini_preset_used_when_loading_without_cli_preset(tmp_path):
+    """Without a CLI --preset, load uses the settings.ini preset."""
+    fw_path = _setup_fprime_project(tmp_path)
+    (tmp_path / "settings.ini").write_text(
+        f"[fprime]\nframework_path = {fw_path}\npreset: ini-preset\n"
+    )
+    cache = _make_cache(tmp_path, "build-fprime-automatic-native-ini-preset")
+
+    build = fprime.fbuild.builder.Build(
+        fprime.fbuild.builder.BuildType.BUILD_NORMAL, tmp_path
+    )
+    build.load()
+
+    assert build.settings["preset"] == "ini-preset"
+    assert build.build_dir == cache
+
+
+def test_load_missing_preset_cache_names_preset(tmp_path):
+    """A missing preset build cache is reported with the preset in the path and the suggested command."""
+    _setup_fprime_project(tmp_path)
+    _make_cache(tmp_path, "build-fprime-automatic-native")
+
+    build = fprime.fbuild.builder.Build(
+        fprime.fbuild.builder.BuildType.BUILD_NORMAL, tmp_path
+    )
+    with pytest.raises(fprime.fbuild.builder.InvalidBuildCacheException) as exc_info:
+        build.load(preset="sim")
+
+    assert "build-fprime-automatic-native-sim'" in str(exc_info.value)
+    assert "generate --preset sim" in str(exc_info.value)
+
+
+def test_get_build_list_uses_cli_preset(tmp_path):
+    """Commands loading several builds (purge, info) must load the preset build caches."""
+    _setup_fprime_project(tmp_path)
+    _make_cache(tmp_path, "build-fprime-automatic-native")
+    _make_cache(tmp_path, "build-fprime-automatic-native-ut")
+    normal = _make_cache(tmp_path, "build-fprime-automatic-native-sim")
+    testing = _make_cache(tmp_path, "build-fprime-automatic-native-sim-ut")
+
+    base = fprime.fbuild.builder.Build(
+        fprime.fbuild.builder.BuildType.BUILD_NORMAL, tmp_path
+    )
+    base.load(preset="sim")
+    builds = fprime.fbuild.builder.Build.get_build_list(base, preset="sim")
+
+    assert [build.build_dir for build in builds] == [normal, testing]
+
+
+def test_get_build_list_without_preset_unchanged(tmp_path):
+    """Without a preset, the list of builds holds the plain build caches."""
+    _setup_fprime_project(tmp_path)
+    normal = _make_cache(tmp_path, "build-fprime-automatic-native")
+    testing = _make_cache(tmp_path, "build-fprime-automatic-native-ut")
+    _make_cache(tmp_path, "build-fprime-automatic-native-sim")
+
+    base = fprime.fbuild.builder.Build(
+        fprime.fbuild.builder.BuildType.BUILD_NORMAL, tmp_path
+    )
+    base.load()
+    builds = fprime.fbuild.builder.Build.get_build_list(base)
+
+    assert [build.build_dir for build in builds] == [normal, testing]

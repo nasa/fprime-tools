@@ -25,6 +25,11 @@ from fprime.util.commands import (
     run_version_check,
 )
 from fprime.util.help_text import HelpText
+from fprime.util.multi_project import (
+    EACH_PROJECT_COMMANDS,
+    EACH_PROJECT_FLAG,
+    run_each_project,
+)
 from fprime.fpp.visualize import add_fpp_viz_parsers
 from fprime.fpp.impl import add_fpp_impl_parsers
 
@@ -34,6 +39,8 @@ def utility_entry(args):
     parsed, cmake_args, make_args, parser, runners = parse_args(args)
 
     try:
+        if getattr(parsed, "each_project", False):
+            return run_each_project(parsed, args)
         build = (
             None
             if skip_build_loading(parsed)
@@ -52,6 +59,11 @@ def utility_entry(args):
         )
     except UnableToDetectProjectException:
         print(f"[ERROR] Could not detect project directory for: {parsed.path}")
+        if parsed.command in EACH_PROJECT_COMMANDS:
+            print(
+                f"[INFO] To run '{parsed.command}' in every project folder below the working directory, "
+                f"supply '{EACH_PROJECT_FLAG}'"
+            )
     except Exception as exc:
         print(f"[ERROR] {exc.__class__.__name__}: {exc}", file=sys.stderr)
     return 1
@@ -318,6 +330,21 @@ def validate(parsed, unknown):
             make_args["--jobs"] = parsed.jobs
     elif parsed.command == "new" and not parsed.new_deployment and parsed.phased:
         raise ArgValidationException("--phased option only works with --deployment")
+    if getattr(parsed, "each_project", False):
+        conflicts = [
+            flag
+            for flag, is_set in [
+                ("-r/--root", parsed.root is not None),
+                ("--build-cache", parsed.build_cache is not None),
+                ("-p/--path", Path(parsed.path).resolve() != Path.cwd().resolve()),
+            ]
+            if is_set
+        ]
+        if conflicts:
+            raise ArgValidationException(
+                f"'{EACH_PROJECT_FLAG}' runs in every project folder below the working directory "
+                f"and cannot be used with: {', '.join(conflicts)}"
+            )
     # Check if any arguments are still unknown
     if unknown:
         runnable = f"{os.path.basename(sys.argv[0])} {parsed.command}"

@@ -54,7 +54,9 @@ def run_info(
     local_generic_targets = {}
     global_generic_targets = {}
     # Loop through available builds and harvest targets
-    for build in Build.get_build_list(base, parsed.build_cache):
+    for build in Build.get_build_list(
+        base, parsed.build_cache, preset=getattr(parsed, "preset", None)
+    ):
         build_info = build.get_build_info(Path(parsed.path))
         # Target list
         local_targets = {
